@@ -1,6 +1,6 @@
 # Host requirements
 
-nfront is built on a Linux host (x86-64). Tested on Arch Linux with the
+9space is built on a Linux host (x86-64). Tested on Arch Linux with the
 versions below; other distributions work with their equivalents. All Python
 scripts use the standard library only.
 
@@ -27,7 +27,7 @@ pacman -S --needed base-devel lib32-glibc lib32-gcc-libs go python git curl gnup
 plan9port itself comes with the sources (`dist/bin/repos`, [[Building]] step 2):
 `cd tools/plan9port && ./INSTALL` builds it; its `./INSTALL` needs only the
 compiler and, for its graphical programs, the X11 headers (`libx11 libxt libxext
-fontconfig freetype2` on Arch); the build of nfront uses none of those.
+fontconfig freetype2` on Arch); the build of 9space uses none of those.
 
 ## Per architecture
 
@@ -59,7 +59,8 @@ pacman -S --needed rustup cmake ninja && rustup default stable
 | qemu-system-x86_64, -i386, -aarch64, qemu-img; KVM | `scripts/guest/*` (boot loaders, CD), all guest tests | QEMU 11.1 |
 | Harvey's `ufs` (`go install github.com/Harvey-OS/ninep/cmd/ufs@latest`; `~/go/bin/ufs` or on `PATH`) | serves the guest's root from the host (`boot-cli.sh`) | |
 | grub (`grub-mkrescue`) | the guest's multiboot ISO (`boot-cli.sh`, amd64 and 386) | |
-| edk2 OVMF (`/usr/share/edk2/x64/OVMF_CODE.4m.fd`, or `OVMF_CODE=`) | UEFI boots (`UEFI=1`, `tests/iso`) | |
+| rsync | the guest's root, kept between boots: only what differs is written (`gen-ufs-root.sh`) | |
+| edk2 OVMF (where `OVMF_CODE` and `OVMF_VARS` of `dist/paths.env` say: `/usr/share/edk2/x64/OVMF_{CODE,VARS}.4m.fd` on Arch; another distribution changes them there) | UEFI boots (`UEFI=1`, `tests/iso`, `pxe.sh QEMU=1`) | |
 | mtools (`mcopy`, `mformat`) | FAT images for guests | |
 | e2fsprogs (`mkfs.ext4`, `debugfs`) | self-hosting build, toolchain tests in the guest | |
 | ImageMagick (`convert`) | disk images (`mkdisk.sh`) | |
@@ -68,7 +69,7 @@ pacman -S --needed rustup cmake ninja && rustup default stable
 Arch Linux:
 
 ```sh
-pacman -S --needed qemu-full edk2-ovmf mtools e2fsprogs imagemagick libisoburn grub
+pacman -S --needed qemu-full edk2-ovmf mtools e2fsprogs imagemagick libisoburn grub rsync
 go install github.com/Harvey-OS/ninep/cmd/ufs@latest
 ```
 
@@ -76,7 +77,7 @@ go install github.com/Harvey-OS/ninep/cmd/ufs@latest
 
 | Requirement | For |
 |---|---|
-| Linux 7.3.1 and 6.6 sources from kernel.org, unpacked as `../linux-7.3.1` and `../linux-6.6` beside `~/Devel/nfront` (`LINUX`, `LINUX_OLD` in `dist/paths.env`) | the LinuxKPI's GPL check and its manifests (they fail without them and say what is missing) |
+| Linux 7.3.1 and 6.6 sources from kernel.org, unpacked as `../linux-7.3.1` and `../linux-6.6` beside `~/Devel/9space` (`LINUX`, `LINUX_OLD` in `dist/paths.env`) | the LinuxKPI's GPL check and its manifests (they fail without them and say what is missing) |
 
 ## GPU tests (`tests/gpu`)
 

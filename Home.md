@@ -1,13 +1,13 @@
-# nfront
+# 9space
 
-nfront (working name) is a distribution built on [9front](https://9front.org):
+9space (working name) is a distribution built on [9front](https://9front.org):
 
 - 9front built with **gcc** on Linux (amd64, 386, arm64; riscv64 as a port)
 - a **GPU stack**: gpu(4), Linux's DRM drivers on a LinuxKPI, Mesa (Vulkan, OpenGL)
 - **wsys**, a GPU-composing window system, and **ui**, a declarative UI framework served as files
 - toolchains for 9front: **gcc**, **Rust**, **Go**
 
-All of it lives in one directory, `~/Devel/nfront`; each part is a git repository.
+All of it lives in one directory, `~/Devel/9space`; each part is a git repository.
 
 | Page | What |
 |---|---|
@@ -15,6 +15,7 @@ All of it lives in one directory, `~/Devel/nfront`; each part is a git repositor
 | [[Branches]] | branches and how they stack |
 | [[Host-requirements]] | what the Linux host needs |
 | [[Building]] | from a Linux host to an install CD, step by step; the installation profiles |
+| [[Releasing]] | from a working checkout to a release: 9front's newest, the CA roots, tests, pin, CDs, the replica |
 | [Using gcc, Rust and Go](Toolchains) | the toolchains on 9front and from Linux; rebuilding the system with gcc |
 | [[Features]] | what works today, and where |
 

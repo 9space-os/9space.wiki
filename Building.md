@@ -1,7 +1,7 @@
 # Building
 
 Everything is built on a Linux host (x86-64) from the repositories of
-[nfront-os](https://github.com/nfront-os) and the release archives they name.
+[9space-os](https://github.com/9space-os) and the release archives they name.
 The result is the 9front tree for amd64, 386 and arm64 with gcc, Rust and Go
 for 9front, and an install CD.
 
@@ -17,7 +17,7 @@ mostly gcc and Rust. Later builds are incremental and take minutes.
 | Go | `toolchain/go` | Go for 9front (from Go's release archive) |
 
 All paths come from `dist/paths.env`. Every command below starts in
-`~/Devel/nfront` unless it says otherwise.
+`~/Devel/9space` unless it says otherwise.
 
 ## 1. Host
 
@@ -28,8 +28,8 @@ and "Toolchains"; for the CD and the tests also "Guests". Disk: about
 ## 2. The sources
 
 ```sh
-mkdir -p ~/Devel/nfront && cd ~/Devel/nfront
-git clone https://github.com/nfront-os/nfront dist
+mkdir -p ~/Devel/9space && cd ~/Devel/9space
+git clone https://github.com/9space-os/9space dist
 dist/bin/repos --sources
 (cd tools/plan9port && ./INSTALL)
 ```
@@ -45,8 +45,9 @@ and `dist/bin/fetch`:
 - `toolchain/rust/fetch.sh`: Rust's nightly source archive and libc's crate
   (signatures, `sha256.txt`) as the repositories `rust/` (its git data in
   `rust.git`) and `libc/`, our patches on their branch `plan9`; then
-  `rust/bootstrap.toml`, `crates/` (the crates.io crates we change, fetched and
-  checked against crates.io's index) and `cargo-plan9.toml`.
+  `rust/bootstrap.toml`, `crates/` (the crates.io crates we change, the
+  browser's too, fetched and checked against crates.io's index) and
+  `cargo-plan9.toml`.
 - `toolchain/go/fetch.sh`: Go's release archive as `go/`, our patches on its
   branch `plan9`.
 - `dist/bin/fetch`: the archives of `distfiles.list` (Mesa, Wayland, SDL3, …)
@@ -99,7 +100,7 @@ system, in a QEMU guest (needs "Guests" of [[Host-requirements]]):
 
 ```sh
 cd tree && scripts/guest/build-boot.sh && cd ..
-dist/bin/mkcd full                    # ~/Devel/nfront/cache/cli/nfront-full.amd64.iso
+dist/bin/mkcd full                    # ~/Devel/9space/cache/cli/9space-full.amd64.iso
 ```
 
 ### Installation profiles
@@ -112,8 +113,26 @@ the CD, and so onto the system installed from it.
 |---|---|---|
 | `minimal` | 9front built with gcc: rio, VESA | 330 MB |
 | `gpu` | + the GPU stack: gpu(4)'s drivers (i915, amdgpu, virtiogpu), Mesa's Vulkan, the Vulkan programs | 1.3 GB |
-| `ui` | + the desktop: wsys, the ui framework, term, foot, Wayland, the TrueType fonts and themes; wsys composes on the processor | 670 MB |
+| `ui` | + the desktop: wsys, the ui framework, term, foot, Wayland, the TrueType fonts and themes; wsys composes on the processor and is the desktop (`desktop=rio` in plan9.ini: rio) | 670 MB |
 | `full` | `gpu` and `ui`, with gcc, Rust and Go | past 2 GB |
+| `nix` | the branch `nix`: 9front built with gcc, NIX's kernel; no GPU stack, no desktop | 340 MB |
+
+`nix` is the one profile not made from `main`: its CD comes from the tree's
+branch `nix` (9front built with gcc and NIX's kernel, its application and
+kernel cores: `*nixac`, `*nixkc` in plan9.ini(8)), without the GPU stack, the
+desktop and `pull(1)`, for amd64 only. It needs that branch's build in its
+worktree first:
+
+```sh
+dist/bin/repos --worktrees=nix tree
+cd tree-nix
+(cd sys/src/cmd/build && GO111MODULE=off go build -o build.exe .)
+CC=gcc ARCH=amd64 sys/src/cmd/build/build.exe
+scripts/guest/build-boot.sh
+cd ..
+dist/bin/mkcd nix                             # 9space-nix.amd64.iso
+dist/bin/mkcd -dev all nix                    # with gcc, Rust and Go (1.5 GB)
+```
 
 The languages are an option of every profile: `-dev` takes `gcc`, `rust`,
 `go` (comma-separated), `all` or `none`. The default is `all` for `full` and
@@ -121,21 +140,39 @@ The languages are an option of every profile: `-dev` takes `gcc`, `rust`,
 or Go the CD also gets the CA roots (`/sys/lib/tls/ca.pem`), so cargo and go
 can fetch crates and modules over https.
 
-`-mcp` puts the MCP server on the CD, with any profile: `/$objtype/bin/9front-mcp`
-(built with nfront's Go from `tools/mcp`) and its example deny list as
+`-mcp` puts the MCP server on the CD, with any profile of `main`: `/$objtype/bin/9front-mcp`
+(built with 9space's Go from `tools/mcp`) and its example deny list as
 `/sys/lib/mcp/deny`. It lets an agent on another machine work on the installed
 system; how to start it and what guards it: `tools/mcp/README.md`.
 
+`-browser` puts the browser on the CD, with `full` (it runs in wsys, with the desktop's
+fonts, and draws on a GPU driver of the `gpu` group), amd64 only: Servo for 9space's `servoshell` and `webfs-rs` in
+`/$objtype/bin`, the script `browser` (`browser [url]`, browser(1)) in `/rc/bin`, the
+CA roots, and in `/sys/lib/browser` its licences (Servo and SpiderMonkey are
+MPL-2.0: `browser/LICENSES.md`) with the MPL's source offer (`SOURCES`: the archives
+and the commits of the patch series the programs are built from). It takes the
+programs as `browser/build.sh` left them in `browser/out/amd64`: build the browser
+first (after `build-toolchains`, on the tree's build):
+
 ```sh
-dist/bin/mkcd minimal                         # nfront-minimal.amd64.iso
+browser/fetch.sh && browser/build.sh          # once fetched; ~50 min from scratch
+dist/bin/mkcd -browser full                   # 9space-full-browser.amd64.iso
+```
+
+Before handing such a CD to others, the commits `SOURCES` names (the browser's and
+the Rust toolchain's) must be public: the MPL's source offer points at them.
+
+```sh
+dist/bin/mkcd minimal                         # 9space-minimal.amd64.iso
 dist/bin/mkcd -dev all minimal                # minimal with gcc, Rust and Go
-dist/bin/mkcd -dev rust gpu                   # nfront-gpu-dev-rust.amd64.iso
-dist/bin/mkcd -ini 'desktop=wsys' ui          # starts wsys instead of rio
-dist/bin/mkcd -mcp minimal                    # with the MCP server: nfront-minimal-mcp.amd64.iso
+dist/bin/mkcd -dev rust gpu                   # 9space-gpu-dev-rust.amd64.iso
+dist/bin/mkcd -ini 'desktop=rio' ui           # rio instead of wsys, the ui CD's default
+dist/bin/mkcd -mcp minimal                    # with the MCP server: 9space-minimal-mcp.amd64.iso
+dist/bin/mkcd -mcp -browser full              # 9space-full-mcp-browser.amd64.iso
 dist/bin/mkcd -o /tmp/x.iso full 386          # 386 (no GPU stack there)
 ```
 
-The CDs go to `~/Devel/nfront/cache/cli` (`-o` for another place). `-ini` takes
+The CDs go to `~/Devel/9space/cache/cli` (`-o` for another place). `-ini` takes
 lines `name=value` for the CD's `plan9.ini`. The groups and their files are
 listed in `tree/scripts/guest/profiles`. `mkcd` needs the tree's build and
 takes a QEMU guest (one at a time); it does not start while `build-all` runs.
@@ -169,7 +206,7 @@ boot loader and the boot questions are visible. `aux/virtiogpu` drives both.
 For example, the CD with virtio-gpu:
 
 ```sh
-qemu-system-x86_64 -enable-kvm -m 4096 -cdrom ~/Devel/nfront/cache/cli/nfront-full.amd64.iso \
+qemu-system-x86_64 -enable-kvm -m 4096 -cdrom ~/Devel/9space/cache/cli/9space-full.amd64.iso \
 	-vga none -device virtio-vga
 ```
 
@@ -208,9 +245,9 @@ bash tests/gpu/run.sh          # ~1 h: LinuxKPI selftests, virtio-gpu, Vulkan, G
 ```
 
 The CD tests (`bash tests/run.sh iso`) make a CD of their own; to test a
-profile's CD instead: `ISO=~/Devel/nfront/cache/cli/nfront-ui.amd64.iso bash tests/run.sh iso`.
+profile's CD instead: `ISO=~/Devel/9space/cache/cli/9space-ui.amd64.iso bash tests/run.sh iso`.
 
-Only one guest at a time: they share `~/Devel/nfront/cache/cli` (`CLI_DIR`).
+Only one guest at a time: they share `~/Devel/9space/cache/cli` (`CLI_DIR`).
 
 ## Later: updating
 
@@ -226,7 +263,7 @@ Then rebuild what changed:
 | only the tree | `dist/bin/build-all amd64 386 arm64` (`build.exe -D`: only what is out of date; seconds when nothing is) |
 | gcc's patches or `sources.txt` | `cd toolchain/gcc && rm -rf src && ./fetch.sh && cd ../..`, then `dist/bin/build-toolchains -from gcc-amd64` (Rust and the tree depend on gcc) |
 | Rust's patches (`toolchain/rust/patches/*`, not `crates`) | `cd toolchain/rust && scripts/rust-patches.sh apply && cd ../..`, then `dist/bin/build-toolchains -from rust-stage1` |
-| a crate patch (`toolchain/rust/patches/crates`) | `cd toolchain/rust && scripts/crates-patch.sh apply && scripts/cargo-config.sh && cd ../..`, then `dist/bin/build-toolchains -from cargo-amd64` |
+| a crate patch (`toolchain/rust/patches/crates`) | `cd toolchain/rust && scripts/crates-patch.sh apply && scripts/cargo-config.sh && cd ../..`, then `dist/bin/build-toolchains -from cargo-amd64`; for a crate of the browser (dlib, imsz, inventory, ipc-channel, libsqlite3-sys 0.36.0, mozangle, rustls-platform-verifier 0.7.1, surfman, webdriver, wr_glyph_rasterizer) `browser/build.sh` instead |
 | Rust's `sources.txt` (a new nightly) | `cd toolchain/rust && rm -rf rust rust.git libc && ./fetch.sh && cd ../..`, then `-from rust-stage1` |
 | Go's patches or `sources.txt` | `cd toolchain/go && rm -rf go && ./fetch.sh && cd ../..`, then `-from go-amd64` |
 | `distfiles.list` | `dist/bin/fetch`, then `dist/bin/build-all amd64 386 arm64` |

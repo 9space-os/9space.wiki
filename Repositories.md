@@ -1,12 +1,12 @@
 # Repositories
 
-Layout of `~/Devel/nfront` (each entry below is a git repository). `tree` has
+Layout of `~/Devel/9space` (each entry below is a git repository). `tree` has
 `main` checked out; its other branches (`gcc`, `nix`, `riscv`, `upstream`) are
 refs in the same repository, with a worktree beside it only when one works on
 them (see [[Branches]]):
 
 ```
-nfront/
+9space/
 ├── dist/              the distribution: paths, manifest, tools, docs
 ├── tree/              the 9front tree
 ├── toolchain/
@@ -14,6 +14,7 @@ nfront/
 │   ├── rust/          Rust for 9front (+ rust/, libc/)
 │   └── go/            Go for 9front (+ go/)
 ├── tools/mcp/         MCP server for 9front
+├── browser/           Servo for 9space (+ servo/, mozjs/)
 ├── tools/plan9port/   Plan 9 from User Space (9fans', unchanged)
 ├── distfiles/         release archives (not git)
 └── cache/             what the build and the guests keep (not git): cli/ (CLI_DIR:
@@ -31,8 +32,10 @@ nfront/
 | `toolchain/go/go` | Go's release archive (`fetch.sh`) as a repository; the port on branch `plan9` | go1.27.3 |
 | `tools/plan9port` | rc, yacc and the generators of the host build (`PLAN9PORT`); 9fans' repository, unchanged: its `INSTALL` writes the install path into ~75 files, `bin/repos` knows that | github.com/9fans/plan9port |
 | `tools/mcp` | `9front-mcp`: lets an agent on Linux work on a 9front system (read, write, edit, glob, grep, rc); on the CD with `dist/bin/mkcd -mcp` | — |
+| `browser` | `fetch.sh`, `prepare.sh`, `build.sh`, `patches/` (servo, mozjs, crates: stylo's, a git source Servo brings), `webfs-rs/`, `tests/`; the crates.io crates it changes are `toolchain/rust`'s (`patches/crates`, `cargo-plan9.toml`); MPL-2.0 for Servo's and mozjs' parts (`LICENSES.md`) | servo/servo (a nightly's commit), servo/mozjs, servo/stylo |
+| `browser/servo`, `mozjs` | the archives of those commits (`fetch.sh`) as repositories of their own, tag `pristine`; the port on branch `plan9` (from `patches/`) | servo/servo, servo/mozjs |
 
-Outside nfront, referenced by `dist/paths.env`:
+Outside 9space, referenced by `dist/paths.env`:
 
 | Name | Path | Needed for |
 |---|---|---|
@@ -61,7 +64,7 @@ heads; a part that is not there keeps its pin.
 
 Paths: never written into scripts. The tree reads them with
 `scripts/lib/paths.sh` / `paths.py`, each toolchain with
-`scripts/nfront-paths.sh`. Moving a part means editing `dist/paths.env`:
+`scripts/9space-paths.sh`. Moving a part means editing `dist/paths.env`:
 
 ```sh
 GCC_DIR=toolchain/gcc

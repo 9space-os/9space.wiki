@@ -14,6 +14,8 @@ State of `main`, November 2026. "QEMU" means tested in `tests/` under QEMU,
 | APE with C99/C11, POSIX.1-2008, pthreads, ptys, eventfd, memfd | QEMU |
 | Install/live CD, hybrid BIOS/UEFI/USB | QEMU, hardware |
 | Installation profiles: `minimal`, `gpu`, `ui`, `full`, gcc/Rust/Go and the MCP server as options of each (`dist/bin/mkcd`) | QEMU: all four boot; `full` CD and USB, BIOS and UEFI, rio, USB, gcc, Go, Rust tests |
+| Updates over HTTP: `pull(1)` (replica/pull through `replica/httpfs`: a signed index, each file checked by SHA-256; a gefs snapshot first, the way back), published by every `mkcd` | QEMU (`tests/replica`); no server yet, the CDs ask a placeholder URL (GitHub) |
+| gefs, the installer's default file system, built with gcc | QEMU (`tests/replica`: ream, snapshots) |
 
 ## Toolchains on 9front
 
@@ -27,10 +29,10 @@ State of `main`, November 2026. "QEMU" means tested in `tests/` under QEMU,
 
 | Feature | Status |
 |---|---|
-| gpu(4): drivers as user-space file servers (`/dev/gpu/N`) | QEMU, hardware |
+| gpu(4): drivers as user-space file servers (`/shr/gpu/N`) | QEMU, hardware |
 | virtio-gpu with venus (Vulkan of the host) | QEMU |
 | AMD amdgpu (Linux 7.3 DRM on the LinuxKPI), Mesa RADV | hardware: RX 7600 (VFIO) |
-| Intel i915 (Linux DRM), Mesa hasvk | hardware: HD 5500 (Linux 6.6 era; 7.3 untested) |
+| Intel i915 (Linux 7.3 DRM on the LinuxKPI), Mesa hasvk | hardware: HD 5500 (X1 Carbon 3rd, the desktop on the GPU) |
 | Vulkan 1.4 (`VK_PLAN9_surface`), OpenGL 4.6 / GLES 3.2 via zink, EGL | QEMU, hardware |
 | Direct scanout, overlay planes | QEMU, hardware |
 
@@ -38,12 +40,13 @@ State of `main`, November 2026. "QEMU" means tested in `tests/` under QEMU,
 
 | Feature | Status |
 |---|---|
-| **wsys**: window system in Rust; composes on the GPU (or the processor) | QEMU, hardware |
+| **wsys**: window system in Rust; composes on the GPU (or the processor); the desktop of the profiles `ui` and `full` (`desktop=rio` chooses rio) | QEMU, hardware |
 | draw(3) programs and rio in wsys (rio(4) files) | QEMU |
-| HiDPI (scale from `/dev/dpi`), themes, `wbar` | QEMU |
+| HiDPI (scale from `/dev/dpi`), themes (9space's, light and dark: [[Desktop]]), `wbar` | QEMU |
 | **ui**: widgets described through files (`ui(4)`), drawn by vello on wgpu or vello_cpu | QEMU |
 | Wayland clients via `wlsys` (foot terminal, weston examples) | QEMU |
 | SDL3, GLFW, winit, egui/eframe, iced | QEMU |
+| **Browser**: Servo (nightly 2026-11-19) with SpiderMonkey's JIT, WebRender on zink; `webfs-rs` for its requests; `browser [url]` (browser(1)); on the CD with `dist/bin/mkcd -browser` (ui, full) | QEMU: six real sites (Wikipedia, tagesschau, heise, GitHub, MDN) load, input; hardware: X1 (an earlier build) |
 
 ## Tools
 
