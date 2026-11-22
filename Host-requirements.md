@@ -14,7 +14,7 @@ scripts use the standard library only.
 | python3 | generators, build steps, tests | 3.14 |
 | go | the build tool (`sys/src/cmd/build`) | go1.27 |
 | git | the repositories, the source archives made repositories | |
-| flock (util-linux) | one `build-all`/`build-toolchains` at a time | |
+| flock (util-linux) | one `build-all`/`build-profile`/`build-toolchains` at a time | |
 | curl, gpg, gpgv, sha256sum | `fetch.sh` of each toolchain, `dist/bin/fetch` | |
 | [plan9port](https://github.com/9fans/plan9port) | rc, yacc and generators of the host build (`PLAN9PORT`, `tools/plan9port`) | |
 
@@ -34,7 +34,7 @@ fontconfig freetype2` on Arch); the build of 9space uses none of those.
 | Tool | For |
 |---|---|
 | `riscv64-linux-gnu-gcc` (on `PATH`) | `ARCH=riscv64` (branch `riscv` only): the kernel's initcode and reboot code. Arch: `riscv64-linux-gnu-gcc` |
-| `aarch64-linux-musl-gcc` (on `PATH`) | `ARCH=arm64`: the kernel's initcode and reboot code. Arch: AUR `aarch64-linux-musl-cross-bin`; elsewhere musl.cc's `aarch64-linux-musl-cross` |
+| `aarch64-linux-musl-gcc` (on `PATH`) | `ARCH=arm64`: the kernel's initcode and reboot code. Arch: AUR `aarch64-linux-musl-cross-bin`; elsewhere musl.cc's `aarch64-linux-musl-cross`. Its binutils (2.44) hang in `ar`/`nm`/`ranlib` on LLVM 23's `/usr/lib/bfd-plugins/LLVMgold.so`: the scripts use `gcc-ar` etc. ([[Building-by-hand]]) |
 
 ## Toolchains
 
@@ -57,7 +57,7 @@ pacman -S --needed rustup cmake ninja && rustup default stable
 | Tool | For | Tested |
 |---|---|---|
 | qemu-system-x86_64, -i386, -aarch64, qemu-img; KVM | `scripts/guest/*` (boot loaders, CD), all guest tests | QEMU 11.1 |
-| Harvey's `ufs` (`go install github.com/Harvey-OS/ninep/cmd/ufs@latest`; `~/go/bin/ufs` or on `PATH`) | serves the guest's root from the host (`boot-cli.sh`) | |
+| `ufs`: the tree's (`scripts/hw/ufs`, Harvey's ufs without TCP keepalive, its ninep vendored), built with the host's go into `$CLI_DIR/ufs` by `scripts/hw/ufs/build.sh` when missing or older than its sources: nothing to install | serves the guest's root from the host (`boot-cli.sh`, `pxe.sh`, `dist/bin/pxe`) | |
 | grub (`grub-mkrescue`) | the guest's multiboot ISO (`boot-cli.sh`, amd64 and 386) | |
 | rsync | the guest's root, kept between boots: only what differs is written (`gen-ufs-root.sh`) | |
 | edk2 OVMF (where `OVMF_CODE` and `OVMF_VARS` of `dist/paths.env` say: `/usr/share/edk2/x64/OVMF_{CODE,VARS}.4m.fd` on Arch; another distribution changes them there) | UEFI boots (`UEFI=1`, `tests/iso`, `pxe.sh QEMU=1`) | |
@@ -70,8 +70,23 @@ Arch Linux:
 
 ```sh
 pacman -S --needed qemu-full edk2-ovmf mtools e2fsprogs imagemagick libisoburn grub rsync
-go install github.com/Harvey-OS/ninep/cmd/ufs@latest
 ```
+
+## Real machines by PXE
+
+A test machine whose disks stay untouched boots from the host
+(`tree/tests/hw/README.md`, "A machine booted by PXE"):
+`tree/scripts/hw/pxe.sh mac [machine]` makes the root, the TFTP directory and
+dnsmasq's conf once (and after each refresh of the root); after that, and
+after every reboot of the host, `dist/bin/pxe` starts the services in the
+background: `dist/bin/pxe` (start: dnsmasq by sudo, then ufs serving
+`$CLI_DIR/pxe/ufsroot` on port 5650), `dist/bin/pxe status`,
+`dist/bin/pxe stop`. Logs in `$CLI_DIR/pxe` (`dnsmasq.log`, `ufs.log`).
+
+| Tool | For | Tested |
+|---|---|---|
+| dnsmasq newer than 2.93 (2.93 sends a stale TFTP block to 9bootpxe, a BIOS machine's loader: "bad magic"; fixed upstream in `cdbfb97`), e.g. built from its git in `$CACHE/dnsmasq` (`make`; `dist/bin/pxe` takes `$CACHE/dnsmasq/src/dnsmasq` first, `DNSMASQ=` another) | proxy DHCP and TFTP for the machine | 2.93-44 |
+| sudo | dnsmasq's ports 67, 69, 4011 | |
 
 ## Checks (`tests/static`)
 
