@@ -154,8 +154,11 @@ clang -O2 -nostdinc -I/$objtype/include -I/sys/include -fplan9-extensions \
 clang -nostdlib -o prog prog.o -L/$objtype/lib.gcc -lc `{clang --print-libgcc-file-name}
 ```
 
-- kencc's pragmas (`#pragma lib`, `varargck`) are ignored, as with gcc: name
-  the libraries.
+- `#pragma varargck` checks print formats as kencc does: `print("%d", l)`
+  with a long `l` warns `format mismatch '%d' 'long', arg 2`
+  (`-Wplan9-format`, on by default; `-Wno-plan9-format` turns it off). gcc
+  ignores the pragma.
+- `#pragma lib` is ignored, as with gcc: name the libraries.
 
 From Linux (cross), with the tree as the sysroot `toolchain/clang` makes:
 
@@ -215,7 +218,8 @@ You need:
   cd sys/src/cmd/build; GO111MODULE=off go build -o build.exe .
   ```
 
-  The Go-on-9space route is untested.
+  This was tried on an installed 9space (2026-11-25). The result works, but it
+  is not byte-identical to the Linux build.
 
 Then:
 
@@ -223,6 +227,7 @@ Then:
 cd /n/src9
 bind /n/src9/sys/include /sys/include
 bind /n/src9/$objtype/include /$objtype/include
+bind /n/src9/sys/src /sys/src	# APE's zlib.h, bzlib.h include from there
 @{
 	rfork E
 	path=(/$objtype/gnu/bin /bin .)
@@ -246,3 +251,29 @@ again.
 
 The binaries and the kernel land in `/n/src9/$objtype`, as on Linux. To build
 only some manifests, name them: `sys/src/cmd/build/build.exe sys/src/cmd/cmds.json`.
+
+### The same with clang
+
+`build-self.sh` takes the toolset from `CC`, as the build tool does:
+
+```sh
+cd ~/Devel/9space/tree-clang          # a tree built with CC=x86_64-unknown-plan9-clang
+objtype=amd64 CC=clang sys/src/build/host/guest/build-self.sh
+```
+
+The guest then gets toolchain/clang's native clang, lld and LLVM's
+binutils (`toolchain/clang/out/$objtype`, `/$objtype/clang`: `objtype=amd64
+./build.sh native` there), and the build tool runs with `CC=clang`. The
+build steps for 9space (`sys/src/build/step/rc/*.rc`) take their compiler
+and tools from the toolset the build tool names (`TOOLSET`, `lib.rc`): gcc's
+of `/$objtype/gnu` or clang's of `/$objtype/clang`. By hand, as above, with
+`path=(/$objtype/clang/bin /bin .)` and `CC=clang`.
+
+Rust programs link with gcc's g++ by default (the Rust target's linker); with
+clang the build's `cargo.rc` names clang++. For your own crates, see
+`/$objtype/rust/README` (`cargo run --config 'target.<triple>.linker="clang++"'`).
+
+Last run: 2026-11-27, amd64, on `main`: the whole tree (857 files) built in the
+guest by the native clang; 9769 objects byte-identical to the Linux build, 100
+different by yacc's and lex's output, absolute build paths, a date in cwfs and
+the bootfs's length in the kernel.
