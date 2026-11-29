@@ -37,6 +37,13 @@ and the exit status is 1 when one failed. The output of each stage is in
 `gccmk` stage also needs the native gcc's `plan9` step
 (`toolchain/gcc/out/amd64`, made by `build-toolchains`).
 
+`check`'s guest and boot stages test amd64. The other architectures run the
+same stages with `objtype` set, after their build:
+`objtype=386 bash sys/src/build/host/tests/run.sh boot`, the same with
+`objtype=arm64` (first `objtype=arm64 sys/src/build/host/guest/build-boot.sh`,
+which makes the u-boot image), and `objtype=riscv64 ... boot guest` (QEMU
+virt).
+
 ## Your own instance
 
 An instance is a 9space system installed on a disk image that QEMU boots,
@@ -155,9 +162,15 @@ those. Without `-check` both build as before.
 - `kencc` and `gccmk` build a copy of the tree's files as git knows them
   (`git ls-files`): a new source file has to be added (`git add`) first,
   else the guest's mk finds no recipe for it.
-- The stages take long: `kencc` about 45 minutes, `gccmk` some hours
+- The stages take long: `kencc` about 70 minutes (4 CPUs, KVM), `gccmk` some hours
   (gcc in the guest is much slower than 6c; `SMP=8 MEM=4096` gives the
   guest more CPUs), the CD tests about an hour; the quick ones (`static`,
-  `build`) take minutes.
+  `build`) take minutes. To try a fix in a few directories, `DIRS` limits
+  `kencc` and `gccmk` to them (`DIRS="cmd/audio/readtags cmd/aux/gpu/intel"
+  dist/bin/check gccmk`, a few minutes); without the libraries among them,
+  `kencc`'s kernel fails to link.
+- The stages list each directory with a failure (`mkkencc: status DIR
+  failed`, "dirs with errors" in the guest's log), read from mk's messages:
+  `mk -k` itself exits without an error status after failed recipes.
 
 See also: [[Building]] (section 6, "Tests"), [[Releasing]].

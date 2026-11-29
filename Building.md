@@ -303,8 +303,12 @@ dist/bin/mkcd -ini 'monitor=virtiogpu' full    # or vesa, i915, amdgpu
 A CD without the GPU stack (`minimal`, `ui`) asks only for VESA's kinds of
 screen. If `monitor` names a GPU driver anyway, it says so and takes VESA.
 
-The guest that makes the CD holds the whole image in memory: it gets 6 GB
-(`MEM=` to change; `mkcd` runs `tree/sys/src/build/host/guest/mkiso.sh`).
+The guest that makes the CD holds the whole image in memory. mkiso sizes the
+guest from the staged tree: twice its size plus 2 GB of memory (at least 6 GB;
+a full CD with every toolchain and the browser takes about 9 GB), and a disk
+of the tree's size plus some room. It stops with a message when the host has
+less memory available (`MEM=` to set it; `mkcd` runs
+`tree/sys/src/build/host/guest/mkiso.sh`).
 
 ## 6. Tests
 
@@ -428,14 +432,15 @@ file not yet in git would be lost too. It does not start while a build runs.
 
 ## Not in `build-toolchains`
 
-- **riscv64** (the tree's branch `riscv` in the worktree `tree-riscv`: first
-  `dist/bin/repos --worktrees=riscv tree`; needs
-  `riscv64-linux-gnu-gcc`, see [[Host-requirements]]):
+- **riscv64's toolchains**: the tree builds riscv64 on `main` since
+  2026-11-28 (`dist/bin/build-all riscv64`, `dist/bin/build-profile PROFILE
+  riscv64`; QEMU virt and the VisionFive 2), but `build-toolchains` does not
+  make its gcc yet. It needs `riscv64-linux-gnu-gcc`, see
+  [[Host-requirements]]:
 
   ```sh
-  (cd tree-riscv/sys/src/cmd/build && GO111MODULE=off go build -o build.exe .)
-  (cd tree-riscv && CC=gcc ARCH=riscv64 sys/src/cmd/build/build.exe)
   (cd toolchain/gcc && objtype=riscv64 ./build.sh cross hostlibs native plan9)   # ~30 min
+  dist/bin/build-all riscv64
   ```
 - **Self-hosting**: the tree built inside 9space with the native gcc,
   `tree/sys/src/build/host/guest/build-self.sh`.

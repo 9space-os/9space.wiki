@@ -33,7 +33,7 @@ fontconfig freetype2` on Arch); the build of 9space uses none of those.
 
 | Tool | For |
 |---|---|
-| `riscv64-linux-gnu-gcc` (on `PATH`) | `ARCH=riscv64` (branch `riscv` only): the kernel's initcode and reboot code. Arch: `riscv64-linux-gnu-gcc` |
+| `riscv64-linux-gnu-gcc` (on `PATH`) | `ARCH=riscv64`: the kernel's initcode and reboot code. Arch: `riscv64-linux-gnu-gcc` |
 | `aarch64-linux-musl-gcc` (on `PATH`) | `ARCH=arm64`: the kernel's initcode and reboot code. Arch: AUR `aarch64-linux-musl-cross-bin`; elsewhere musl.cc's `aarch64-linux-musl-cross`. Its binutils (2.44) hang in `ar`/`nm`/`ranlib` on LLVM 23's `/usr/lib/bfd-plugins/LLVMgold.so`: the scripts use `gcc-ar` etc. ([[Building-by-hand]]) |
 
 ## Toolchains
@@ -60,6 +60,7 @@ pacman -S --needed rustup cmake ninja && rustup default stable
 | `ufs`: the tree's (`sys/src/build/host/hw/ufs`, Harvey's ufs without TCP keepalive, its ninep vendored), built with the host's go into `$CLI_DIR/ufs` by `sys/src/build/host/hw/ufs/build.sh` when missing or older than its sources: nothing to install | serves the guest's root from the host (`boot-cli.sh`, `pxe.sh`, `dist/bin/pxe`) | |
 | grub (`grub-mkrescue`) | the guest's multiboot ISO (`boot-cli.sh`, amd64 and 386) | |
 | rsync | the guest's root, kept between boots: only what differs is written (`gen-ufs-root.sh`) | |
+| socat | the guest's second file server (`SRC9`: CD, disk, kencc and self builds): `boot-cli.sh` forwards each guest connection by its own socat | 1.8.1 |
 | edk2 OVMF (where `OVMF_CODE` and `OVMF_VARS` of `dist/paths.env` say: `/usr/share/edk2/x64/OVMF_{CODE,VARS}.4m.fd` on Arch; another distribution changes them there) | UEFI boots (`UEFI=1`, `sys/src/build/host/tests/iso`, `pxe.sh QEMU=1`) | |
 | mtools (`mcopy`, `mformat`) | FAT images for guests | |
 | e2fsprogs (`mkfs.ext4`, `debugfs`) | self-hosting build, toolchain tests in the guest | |
