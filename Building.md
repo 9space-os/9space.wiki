@@ -74,7 +74,7 @@ knows it.
 ## 3. Toolchains
 
 ```sh
-dist/bin/build-toolchains            # amd64 386 arm64; or name the architectures
+dist/bin/build-toolchains            # amd64 386 arm64; or name the architectures (riscv64 too)
 ```
 
 It builds gcc, Rust, Go and clang for 9space, and of the tree only what they are built
@@ -110,6 +110,16 @@ dist/bin/build-toolchains -from rustc-386
 ```
 
 (`-from tree-first`, the step's old name, still works: it means `tree-base`.)
+
+Only some of the toolchains: `-only` with a comma-separated list of `gcc`,
+`rust`, `go`, `clang` (the others' steps are left out; `tree-base` runs when gcc,
+Rust or clang is among them). Rust is built with gcc's cross compilers: `-only
+rust` without `gcc` refuses to start unless gcc was built before for each arch.
+
+```sh
+dist/bin/build-toolchains -only go              # Go for amd64 386 arm64, nothing else
+dist/bin/build-toolchains -only gcc,rust amd64  # gcc and Rust for amd64
+```
 
 ## 4. The tree of a profile
 
@@ -303,11 +313,12 @@ dist/bin/mkcd -ini 'monitor=virtiogpu' full    # or vesa, i915, amdgpu
 A CD without the GPU stack (`minimal`, `ui`) asks only for VESA's kinds of
 screen. If `monitor` names a GPU driver anyway, it says so and takes VESA.
 
-The guest that makes the CD holds the whole image in memory. mkiso sizes the
-guest from the staged tree: twice its size plus 2 GB of memory (at least 6 GB;
-a full CD with every toolchain and the browser takes about 9 GB), and a disk
-of the tree's size plus some room. It stops with a message when the host has
-less memory available (`MEM=` to set it; `mkcd` runs
+The guest that makes the CD writes the image into a file system (hjfs) on its
+scratch disk, not into memory: it gets 2 GB of memory whatever the CD's
+size, so an 8 GB machine makes the full CD too. mkiso sizes the disk from
+the staged tree (about three times its size, sparse: only what is written
+takes room on the host). It stops with a message when the host has less
+memory available (`MEM=` to set it; `mkcd` runs
 `tree/sys/src/build/host/guest/mkiso.sh`).
 
 ## 6. Tests
@@ -369,7 +380,7 @@ dist/bin/mkfirmware [-u]            # cache/cli/9space-firmware.tgz: WLAN and GP
 On the machine (both archives the same way):
 
 ```rc
-mkdir /tmp/up && cd /tmp/up && tar xzf /path/to/9space-update-full.amd64.tgz && rc apply.rc
+mkdir /tmp/up && cd /tmp/up && tar xzTf /path/to/9space-update-full.amd64.tgz && rc apply.rc
 fshalt -r
 ```
 
@@ -384,7 +395,7 @@ mkdir -p cache/up && ln -sf "$PWD"/cache/cli/9space-update-full-mcp-browser.amd6
 ```
 
 ```rc
-mkdir /tmp/up && cd /tmp/up && hget http://HOSTADDR:18099/up.tgz | gunzip | tar x && rc apply.rc
+mkdir /tmp/up && cd /tmp/up && hget http://HOSTADDR:18099/up.tgz | gunzip | tar xT && rc apply.rc
 ```
 
 Through 9front-mcp (an agent's way, `tree/sys/src/build/host/guest/mcp.py` with
@@ -432,14 +443,15 @@ file not yet in git would be lost too. It does not start while a build runs.
 
 ## Not in `build-toolchains`
 
-- **riscv64's toolchains**: the tree builds riscv64 on `main` since
-  2026-11-28 (`dist/bin/build-all riscv64`, `dist/bin/build-profile PROFILE
-  riscv64`; QEMU virt and the VisionFive 2), but `build-toolchains` does not
-  make its gcc yet. It needs `riscv64-linux-gnu-gcc`, see
-  [[Host-requirements]]:
+- **Rust for riscv64**: `build-toolchains riscv64` makes its gcc, Go and
+  clang (tree-base, `gcc-riscv64`, `go-riscv64`, `clang-host`, `clang-riscv64`;
+  gcc needs `riscv64-linux-gnu-gcc`, see [[Host-requirements]]), but no Rust:
+  there is a stage-1 std for `riscv64gc-unknown-plan9`, but no LLVM, rustc or
+  `install.sh` case for 9space on riscv64 yet, so its Rust steps are left out
+  with a note. riscv64 is not among the default architectures: name it.
 
   ```sh
-  (cd toolchain/gcc && objtype=riscv64 ./build.sh cross hostlibs native plan9)   # ~30 min
+  dist/bin/build-toolchains riscv64      # gcc ~30 min, Go, clang
   dist/bin/build-all riscv64
   ```
 - **Self-hosting**: the tree built inside 9space with the native gcc,
