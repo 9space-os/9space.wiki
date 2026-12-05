@@ -8,7 +8,7 @@ State of `main`, November 2026. "QEMU" means tested in `sys/src/build/host/tests
 | Feature | Status |
 |---|---|
 | 9front built with gcc: amd64, 386, arm64 | QEMU, hardware (amd64) |
-| riscv64 (on `main` since 2026-11-28; port work on branch `riscv`) | QEMU (virt), hardware: the VisionFive 2 (`docs/visionfive2.md`: root on its SD card, Ethernet, USB, NVMe read, an HDMI test pattern; no desktop yet) |
+| riscv64 (on `main` since 2026-11-28; port work on branch `riscv`) | QEMU (virt), hardware: the VisionFive 2 (`docs/visionfive2.md`: root on its SD card, Ethernet, USB, NVMe read; on branch `riscv`, not yet on `main`: HDMI with the kernel's console and rio at boot, the mode from the monitor's EDID (seen by devdraw captures; the monitor not yet)) |
 | NIX application cores (branch `nix`) | QEMU |
 | Self-hosting: the tree builds itself on 9space with the native gcc or clang | QEMU (`sys/src/build/host/guest/build-self.sh`) |
 | APE with C99/C11, POSIX.1-2008, pthreads, ptys, eventfd, memfd | QEMU |
@@ -24,7 +24,7 @@ State of `main`, November 2026. "QEMU" means tested in `sys/src/build/host/tests
 | gcc 16.2, binutils 2.47 | amd64, 386, arm64, riscv64 | C, C++ (libstdc++); `gccmk` runs Plan 9 mkfiles with gcc |
 | Rust | x86_64, i686, aarch64 (`*-unknown-plan9`); riscv64 cross only | std, cargo, rustdoc, rustfmt, clippy; cargo fetches from crates.io (the CD's CA roots) |
 | clang, lld (LLVM 23), libc++ | amd64, 386, arm64, riscv64 | the whole tree builds with `CC=clang`, also on 9space itself; `#pragma varargck` |
-| Go 1.27.3 | plan9/amd64, 386, arm64, riscv64 (riscv64 native on the VisionFive 2) | cgo with the native gcc; modules from the proxy over https |
+| Go 1.27.4 | plan9/amd64, 386, arm64, riscv64 (riscv64 native on the VisionFive 2) | cgo with the native gcc; modules from the proxy over https |
 
 ## Graphics
 
@@ -47,7 +47,7 @@ State of `main`, November 2026. "QEMU" means tested in `sys/src/build/host/tests
 | **ui**: widgets described through files (`ui(4)`), drawn by vello on wgpu or vello_cpu | QEMU |
 | Wayland clients via `wlsys` (foot terminal, weston examples) | QEMU |
 | SDL3, GLFW, winit, egui/eframe, iced | QEMU |
-| **Browser**: Servo (nightly 2026-11-19) with SpiderMonkey's JIT, WebRender on zink; `webfs-rs` for its requests; `browser [url]` (browser(1)); on the CD with `dist/bin/mkcd -browser` (ui, full) | QEMU: six real sites (Wikipedia, tagesschau, heise, GitHub, MDN) load, input; hardware: X1 (an earlier build) |
+| **Browser**: Servo (nightly 2026-11-29, SpiderMonkey 153.8) with SpiderMonkey's JIT, WebRender on zink; `webfs-rs` for its requests; `browser [url]` (browser(1)); on the CD with `dist/bin/mkcd -browser` (ui, full) | QEMU: six real sites (Wikipedia, tagesschau, heise, GitHub, MDN) load, input (this nightly loads them about 1.8x slower than the one of 2026-11-19: open, browser/NOTES.md); hardware: X1 (an earlier build) |
 
 ## Tools
 

@@ -163,12 +163,13 @@ built system, in a QEMU guest (needs "Guests" of [[Host-requirements]]):
 ```sh
 cd tree && sys/src/build/host/guest/build-boot.sh && cd ..
 dist/bin/mkcd full                    # ~/Devel/9space/cache/cli/9space-full.amd64.iso
+```
 
 The CD of a profile needs the tree built for it (section 4): `mkcd minimal`
 after `build-profile minimal`, `mkcd full` after `build-profile full`. A CD of a
 profile the build does not cover stops at stage-dist's check
-("distribution incomplete").
-```
+("distribution incomplete"). After `clean-build tree` the boot loaders are gone
+too: without `build-boot.sh` first, mkiso stops at "no 386/mbr".
 
 ### Installation profiles
 
@@ -407,7 +408,8 @@ MCP server: gcc and rustc are back in its namespace after the reboot. Stop
 the HTTP server afterwards.
 
 `apply.rc` copies the archive's `root/` over the system (the file server's
-permission checks off meanwhile) and puts the new kernel into 9fat, the old
+permission checks off meanwhile: hjfs's and cwfs's `allow`; on gefs through its
+permissive attach to `%main`, which the user must be in `adm` for) and puts the new kernel into 9fat, the old
 one as `9pc64.orig`. The machine's own files are left alone (`/adm`,
 `/cfg`, `/usr`, `/mail`, `/lib/ndb/local`, `plan9.ini`). What the last
 update put on and this one no longer has (old sources, programs,
