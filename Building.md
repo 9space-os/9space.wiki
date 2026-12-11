@@ -224,13 +224,17 @@ fonts, and draws on a GPU driver of the `gpu` group), amd64 only: Servo for 9spa
 CA roots, and in `/sys/lib/browser` its licences (Servo and SpiderMonkey are
 MPL-2.0: `browser/LICENSES.md`) with the MPL's source offer (`SOURCES`: the archives
 and the commits of the patch series the programs are built from). It takes the
-programs as `browser/build.sh` left them in `browser/out/amd64`: build the browser
-first (after `build-toolchains`, on the tree's build):
+programs as `browser/build.sh` left them: `servoshell` from `browser/out/amd64-production`
+(Servo's `production` profile: LTO, a fifth smaller, as fast), `webfs-rs` from
+`browser/out/amd64`. Build the browser first (after `build-toolchains`, on the tree's build):
 
 ```sh
 browser/fetch.sh && browser/build.sh          # once fetched; ~50 min from scratch
+PROFILE=production browser/build.sh servoshell   # the CD's servoshell, ~20 min more
 dist/bin/mkcd -browser full                   # 9space-full-browser.amd64.iso
 ```
+
+mkcd refuses a production `servoshell` older than the release one (a stale build).
 
 Before handing such a CD to others, the commits `SOURCES` names (the browser's and
 the Rust toolchain's) must be public: the MPL's source offer points at them.
@@ -417,7 +421,10 @@ libraries) is removed: each update leaves the list of its paths in
 `/sys/lib/dist/update.files`, and `apply.rc` compares the machine's list
 with the new one; `rc apply.rc -n` names those paths and changes nothing.
 A machine installed from a CD has no list yet, so its first update
-removes nothing. The toolchains (`/amd64/rust`, `go`, `gnu`) are replaced
+removes nothing. The list and `/sys/lib/dist/update` (the update's
+fingerprint) are written last, after the copy and the kernel: an update that
+breaks off (a full disk) leaves the machine's old fingerprint, so it is not
+taken for current, and the next update puts it on again. The toolchains (`/amd64/rust`, `go`, `gnu`) are replaced
 whole. `mkfirmware`'s archive only adds. pull(1) (mkcd's replica) is the
 update over HTTP. `mkfirmware` stops when the host's linux-firmware is not the one
 `tree/sys/src/build/host/guest/firmware.list` was made from (e.g. after a package
