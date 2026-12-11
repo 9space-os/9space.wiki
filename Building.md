@@ -44,7 +44,7 @@ there only.
 `dist/bin/repos` clones every part where `paths.env` puts it: the tree with its
 branches (`main` checked out; `gcc`, `nix`, `riscv`, `upstream` as refs: a worktree
 for one of them only with `--worktrees=riscv` etc.), gcc, Rust,
-Go, clang, mcp and plan9port, by HTTPS (no key needed). How you push is up to you; to push
+Go, clang, mcp, keen and plan9port, by HTTPS (no key needed). How you push is up to you; to push
 by SSH, `NINESPACE_PUSH=git@github.com:9space-os dist/bin/repos` gives the remotes
 of 9space-os (`dist`'s too) that push URL and leaves fetching as it is (a push URL
 already set stays). `--sources` then runs each toolchain's `./fetch.sh`
@@ -74,7 +74,7 @@ knows it.
 ## 3. Toolchains
 
 ```sh
-dist/bin/build-toolchains            # amd64 386 arm64; or name the architectures (riscv64 too)
+dist/bin/build-toolchains            # amd64 386 arm64 riscv64; or name the architectures
 ```
 
 It builds gcc, Rust, Go and clang for 9space, and of the tree only what they are built
@@ -97,8 +97,10 @@ the first failure, showing the end of its log:
 | `clang-A` | `objtype=A ./build.sh sysroot runtimes native`: the tree of A as the sysroot (tree-base's APE, libz for lld), libc++ and compiler-rt, then clang and lld for 9space in `out/A` (`/A/clang` there) | 45–65 min per arch (with a warm ccache 15–20) |
 
 The times are those of the development machine; a smaller one (a laptop) takes
-several times as long. A is amd64, 386, arm64; T is the Rust target (`x86_64-unknown-plan9`,
-`i686-unknown-plan9`, `aarch64-unknown-plan9`). `dist/bin/build-toolchains -n`
+several times as long. A is amd64, 386, arm64, riscv64; T is the Rust target (`x86_64-unknown-plan9`,
+`i686-unknown-plan9`, `aarch64-unknown-plan9`). riscv64 has gcc, Go and clang, and of Rust only the
+stage-1 std (`riscv64gc-unknown-plan9`, in `rust-stage1`): no LLVM and no rustc for it yet, its
+`llvm`, `rustc`, `stage1-again`, `cargo` and `install` steps are left out. `dist/bin/build-toolchains -n`
 prints the steps with their full commands. The steps one by one, by hand:
 [[Building by hand|Building-by-hand]].
 
@@ -117,7 +119,7 @@ Rust or clang is among them). Rust is built with gcc's cross compilers: `-only
 rust` without `gcc` refuses to start unless gcc was built before for each arch.
 
 ```sh
-dist/bin/build-toolchains -only go              # Go for amd64 386 arm64, nothing else
+dist/bin/build-toolchains -only go              # Go for amd64 386 arm64 riscv64, nothing else
 dist/bin/build-toolchains -only gcc,rust amd64  # gcc and Rust for amd64
 ```
 
@@ -218,6 +220,14 @@ can fetch crates and modules over https.
 `/sys/lib/mcp/deny`. It lets an agent on another machine work on the installed
 system; how to start it and what guards it: `tools/mcp/README.md`.
 
+`-keen` puts keen, the coding agent, on the CD, with any profile of `main`: `keenfs`
+and its acme client `Keen` in `/$objtype/bin`, and in `/sys/lib/keen` an example
+configuration (`configs.example.json`, for a llama.cpp server), keen's licence
+(MIT) and the licences of the Go modules it links (`LICENSES`); the CA roots too,
+for the providers' APIs. `tools/keen`'s `scripts/cd-files.sh` builds it with
+9space's Go (the modules come from Go's proxy, checked by `go.sum`). How to use
+it: [[Developing]].
+
 `-browser` puts the browser on the CD, with `full` (it runs in wsys, with the desktop's
 fonts, and draws on a GPU driver of the `gpu` group), amd64 only: Servo for 9space's `servoshell` and `webfs-rs` in
 `/$objtype/bin`, the script `browser` (`browser [url]`, browser(1)) in `/rc/bin`, the
@@ -231,6 +241,7 @@ programs as `browser/build.sh` left them: `servoshell` from `browser/out/amd64-p
 ```sh
 browser/fetch.sh && browser/build.sh          # once fetched; ~50 min from scratch
 PROFILE=production browser/build.sh servoshell   # the CD's servoshell, ~20 min more
+objtype=arm64 browser/build.sh   # SpiderMonkey alone (jsrun, its tests), also riscv64
 dist/bin/mkcd -browser full                   # 9space-full-browser.amd64.iso
 ```
 
@@ -245,6 +256,7 @@ dist/bin/mkcd -dev all minimal                # minimal with gcc, Rust, Go and c
 dist/bin/mkcd -dev rust gpu                   # 9space-gpu-dev-rust.amd64.iso
 dist/bin/mkcd -ini 'desktop=rio' ui           # rio instead of wsys, the ui CD's default
 dist/bin/mkcd -mcp minimal                    # with the MCP server: 9space-minimal-mcp.amd64.iso
+dist/bin/mkcd -keen minimal                   # with keen: 9space-minimal-keen.amd64.iso
 dist/bin/mkcd -mcp -browser full              # 9space-full-mcp-browser.amd64.iso
 dist/bin/mkcd -o /tmp/x.iso full 386          # 386 (no GPU stack there)
 FIRMWARE=0 dist/bin/mkcd minimal              # without the WLAN and GPU firmware
@@ -371,7 +383,7 @@ that the patches lack.
 
 A machine installed from a CD is brought up to the tree's build with an
 update archive of the same profile and options as its CD (`mkupdate`
-takes mkcd's `-dev`, `-mcp`, `-browser`). The CDs and update archives
+takes mkcd's `-dev`, `-mcp`, `-keen`, `-browser`). The CDs and update archives
 carry the WLAN and GPU firmware; `FIRMWARE=0` in front of `mkcd` or
 `mkupdate` leaves it out. `mkfirmware` packs the firmware alone, for a
 machine installed without it or after a new linux-firmware.

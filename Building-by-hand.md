@@ -7,7 +7,7 @@ Each script prints its own steps: `dist/bin/build-toolchains -n`,
 `dist/bin/build-profile -n PROFILE`.
 
 Every command starts in `~/Devel/9space` unless it says otherwise. A is the
-architecture (`amd64`, `386`, `arm64`); the commands use amd64. The sources and
+architecture (`amd64`, `386`, `arm64`, `riscv64`: of Rust only the stage-1 std); the commands use amd64. The sources and
 plan9port come first ([[Building]], section 2).
 
 ## The build tool
@@ -103,14 +103,18 @@ stage whose arguments have not changed since the last run is not configured agai
 
 ## 3. Rust
 
+The stage-1 std is built for every target at once (riscv64 has only that, no rustc yet:
+SpiderMonkey alone, `browser/tests/jsrun`, uses it): `./x` with fewer targets leaves the
+others out of the stage-1 sysroot.
+
 ```sh
 cd toolchain/rust/rust
-./x build --stage 1 library --target x86_64-unknown-linux-gnu,x86_64-unknown-plan9,i686-unknown-plan9,aarch64-unknown-plan9
+./x build --stage 1 library --target x86_64-unknown-linux-gnu,x86_64-unknown-plan9,i686-unknown-plan9,aarch64-unknown-plan9,riscv64gc-unknown-plan9
 cd ..
 objtype=amd64 scripts/build-llvm.sh                     # LLVM for 9space (rustc links it)
 (cd rust && ./x build --stage 2 --host x86_64-unknown-plan9 --target x86_64-unknown-plan9 \
 	compiler/rustc src/tools/rustdoc src/tools/rustfmt src/tools/clippy)
-(cd rust && ./x build --stage 1 library --target x86_64-unknown-linux-gnu,x86_64-unknown-plan9,i686-unknown-plan9,aarch64-unknown-plan9)
+(cd rust && ./x build --stage 1 library --target x86_64-unknown-linux-gnu,x86_64-unknown-plan9,i686-unknown-plan9,aarch64-unknown-plan9,riscv64gc-unknown-plan9)
 objtype=amd64 scripts/build-cargo.sh                    # cargo for 9space
 objtype=amd64 scripts/install.sh                        # out/amd64: /amd64/rust on 9space
 cd ../..
@@ -142,7 +146,7 @@ built), against the tree of section 1 (APE's libraries, libz for lld):
 cd toolchain/clang
 ./build.sh host                                       # clang and lld for Linux, every target -> build/host
 objtype=amd64 ./build.sh sysroot runtimes native      # libc++, compiler-rt; clang for 9space -> out/amd64
-objtype=386 ./build.sh sysroot runtimes native        # likewise for 386, arm64
+objtype=386 ./build.sh sysroot runtimes native        # likewise for 386, arm64, riscv64
 cd ../..
 ```
 
