@@ -60,10 +60,17 @@ names it, the environment's `INSTANCE_DIR` wins over it:
 cd ~/Devel/9space
 echo 'INSTANCE_DIR=~/9space' >> dist/local.env
 dist/bin/mkcd -mcp full                  # a CD with the MCP server, if there is none
-dist/bin/instance install                # a 20 GB disk from it: the installer, in a window
-cp --sparse=always ~/9space/9space.raw ~/9space/9space.golden.raw   # the backup
+dist/bin/instance install                # a 20 GB disk from it: the installer, in a window (update turns its gefs snapshots off)
+cp --sparse=always ~/9space/9space.raw ~/9space/9space.golden.raw   # the backup (a system from before 2026-11-29: from an updated disk, see below)
 dist/bin/instance status
 ```
+
+A backup whose system is older than 2026-11-29 has a gefs that does not halt
+after an update's large copy (fixed in tree 31eb2506c): fshalt then waits for
+it and the system never reboots (`instance: no MCP server after the reboot`).
+Make the backup anew from a disk the update was put on: `instance stop`
+(QEMU quits when the halt hangs; gefs keeps its last sync), `instance start`,
+`instance check`, `instance stop`, then the `cp` above.
 
 After the installation the system needs the instance's token as
 `$home/lib/mcptoken` (`dist/bin/instance install` makes `mcptoken` in the
