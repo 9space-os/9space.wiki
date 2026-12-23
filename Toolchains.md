@@ -6,7 +6,7 @@ page shows how to use them and how to rebuild the system with gcc.
 
 ## Getting them onto 9space
 
-The CD of the profile `full` (`dist/bin/mkcd full`, see [[Building]]) carries all four, as does any profile with `-dev all`:
+The CD of the profile `full` (`dist/bin/mkcd full`, see [[Building]]) carries all five, as does any profile with `-dev all`:
 
 | Toolchain | On 9space | Built in |
 |---|---|---|
@@ -14,6 +14,7 @@ The CD of the profile `full` (`dist/bin/mkcd full`, see [[Building]]) carries al
 | Rust (rustc, cargo, rustdoc, rustfmt, clippy, rust-analyzer) | `/amd64/rust` | `toolchain/rust/out/amd64` |
 | Go | `/amd64/go` | `toolchain/go/out/amd64` |
 | clang 23, lld (C, C++ with libc++) | `/amd64/clang`; for `objtype=386` and `arm64`: `/386/clang`, `/arm64/clang` with their `lib.gcc` and `plan9.ld` | `toolchain/clang/out/amd64` (`out/386`, `out/arm64`: their runtimes) |
+| OCaml 5.5 (ocamlopt, ocamlc, ocamlrun) | `/amd64/ocaml` | `toolchain/ocaml/out/amd64` |
 
 On a system installed some other way, copy them over as archives, with paths
 from `/` (on 386 or arm64 replace amd64 and the Rust target):
@@ -178,11 +179,18 @@ build/host/bin/clang --target=x86_64-unknown-plan9 --sysroot=build/amd64/sysroot
 `toolchain/clang/README.md` has the details: the port, the build stages and
 its tests.
 
-## OCaml (cross, from Linux)
+## OCaml (cross, native, and on the CD)
 
-OCaml 5.5 (`toolchain/ocaml`) is so far a cross compiler on Linux for amd64; it
-is not on the CDs, and there is no OCaml on 9space itself yet. Its programs are
-static ELF programs over APE, linked by the cross gcc:
+OCaml 5.5 (`toolchain/ocaml`) is a cross compiler on Linux for 9space, and
+ocamlopt and ocamlc run on 9space itself (`scripts/build.sh native`). It
+is there for amd64, arm64 and riscv64; there is no 386 port (OCaml 5 has no native
+code for 32-bit processors). `scripts/install.sh` makes
+the tree that goes to `/$objtype/ocaml` (`out/$objtype/$objtype/ocaml`:
+bin/ocamlopt, ocamlc, ocamlrun, dune, the tools dune requires next to ocamlc
+(ocaml, ocamldep, ocamlmklib, ocamlobjinfo, ocamllex, ocamlyacc), lib/ocaml),
+`build-toolchains -only ocaml` builds it, and `mkcd -dev ocaml` or `-dev all`
+puts it on the CD, `mkupdate -dev ocaml` into an update archive. Its programs are static ELF
+over APE, linked by toolchain/gcc's cross gcc:
 
 ```sh
 cd ~/Devel/9space/toolchain/ocaml
@@ -192,6 +200,55 @@ build/amd64/cross/bin/ocamlopt -o hello hello.ml                              # 
 build/amd64/cross/bin/ocamlopt -I +unix unix.cmxa -o prog prog.ml
 build/amd64/cross/bin/ocamlc -output-complete-exe -I +unix unix.cma -o prog.byte prog.ml
 ```
+
+ocamlopt and ocamlc on 9space (native): `objtype=amd64 scripts/build.sh native`
+builds `build/amd64/native/bin/ocamlopt` and `ocamlc`, 9space programs; with
+toolchain/gcc's native gcc on the PATH (`bind -b /amd64/gnu/bin /bin`) they
+compile, link and run on 9front — the standard-library path is baked in
+(`standard_library_default=/$objtype/ocaml/lib/ocaml`), so no `-I` is needed.
+Bind before `/bin` (`-b`): OCaml makes its libraries with `ar`, and 9front's own writes
+archives GNU ld cannot use.
+`objtype=amd64 tests/bake.sh` runs that in a guest against the install tree;
+`tests/native.sh` runs the build tree with `-nostdlib -I`.
+
+dune 3.25.0 runs on 9space too (`objtype=amd64 scripts/build.sh dune`): its
+bootstrap (`boot/bootstrap.ml`) runs under the host toplevel and compiles all
+of dune with the cross compiler; dune drives the tools as external programs
+from PATH, so a wrapper dir supplies them — the host's generators and toplevel,
+the cross compilers for the target's programs, gcc's cross gcc for dune's C
+stubs and asm. The result is `build/amd64/dune/bin/dune`, and
+`scripts/install.sh` puts it in the install tree next to the tools dune
+requires next to ocamlc (ocaml, the bytecode REPL, ocamldep, ocamlmklib,
+ocamlobjinfo, all built by `build.sh native`). Verified in a guest:
+`dune build` on a hello project, then its executable runs. dune's plan9 port
+lives on the branch `plan9` of its source repository, exported as the
+patches in `toolchain/ocaml/patches/dune/` (platform detection, process
+completion without `sigwait`, which APE stubs to ENOSYS). Its `(system ...)`
+actions run in APE's POSIX shell, `/bin/ape/sh`.
+
+The REPL (`ocaml`) has the C stubs of unix and str: `ocaml -I +unix unix.cma
+script.ml` and `#load "str.cma"` work. 9space has no dynamic loading, so a
+library with other stubs (threads) is refused: "The external function
+caml_thread_self is not available".
+
+ocamllex and ocamlyacc run on 9space too: ocamllex is built by
+`build.sh native` (lex's modules, linked against the standard library),
+ocamlyacc is the cross stage's C program, a 9space ELF. dune finds them on
+PATH, so it builds `.mll` and `.mly` files. `objtype=amd64 tests/gens.sh`
+verifies both in a guest: ocamllex turns a `.mll` into a lexer, ocamlyacc a
+`.mly` into a parser, and the chain compiles, links and runs.
+
+opam 2.6.1 is cross-compiled with dune (`objtype=amd64 scripts/build.sh opam`);
+`scripts/install.sh` puts it next to dune. It
+fetches with hget(1), so webfs(4) must run:
+
+```sh
+PATH=/bin HOME=$home opam init --bare
+```
+
+Repositories over HTTP work; local ones need rsync, git ones git, which 9space does
+not have as opam wants them. Plan 9 has no file locks: do not run two opams at once.
+`objtype=amd64 tests/opam.sh` tests it from init to an installed package.
 
 Bytecode without C libraries runs with the target's `ocamlrun`
 (`build/amd64/cross/bin/ocamlrun`, a 9space program); with them (unix, str,

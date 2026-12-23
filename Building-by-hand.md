@@ -157,6 +157,37 @@ cd ../..
 `native` needs that machine's `runtimes` first. Its tests (in a guest):
 `tests/cross.sh`, `tests/native.sh` (`toolchain/clang/README.md`).
 
+## 4c. OCaml
+
+From OCaml's release archive (`toolchain/ocaml/fetch.sh` made it), against
+toolchain/gcc's cross compiler and the tree of section 1 (its sysroot):
+
+```sh
+cd toolchain/ocaml
+./fetch.sh
+scripts/build.sh host                                # the host OCaml (ocamlopt, ocamlc for Linux) -> build/host
+objtype=amd64 scripts/build.sh cross                 # the cross compiler for 9space -> build/amd64/cross
+objtype=amd64 scripts/build.sh native                # ocamlopt, ocamlc and the tools dune needs on 9space -> build/amd64/native
+objtype=amd64 scripts/build.sh dune                  # dune itself, bootstrapped under the host toplevel -> build/amd64/dune
+objtype=amd64 scripts/build.sh opam                  # opam, by a dune for Linux it builds first -> build/amd64/opam; optional
+objtype=amd64 scripts/install.sh                     # out/amd64: /amd64/ocaml on 9space
+cd ../..
+```
+
+`cross` needs gcc's cross compiler for the arch (section 2); `native` links with
+it and bakes `standard_library_default=/$objtype/ocaml/lib/ocaml`, so the
+compiler finds its standard library on 9front with no `-I`; it also links the
+tools dune requires next to ocamlc (ocaml, the bytecode REPL, ocamldep, ocamlmklib,
+ocamlobjinfo, ocamllex). `cross` builds ocamlyacc too (yacc's C program, a
+9space ELF); `install.sh` puts both generators next to ocamlc, so dune builds
+`.mll` and `.mly` files. `dune` runs dune's bootstrap under the host toplevel
+and compiles all of dune with the cross compiler; `opam` cross-compiles opam with
+dune. `objtype` is amd64, arm64 or riscv64; there is no 386 port (OCaml 5 has no
+native code for 32 bits). Its tests (in a
+guest): `tests/run.sh`, `tests/native.sh`, `tests/bake.sh`, `tests/gens.sh`,
+`tests/opam.sh`, `tests/menhir.sh` (a dune build on 9space)
+(`toolchain/ocaml/NOTES.md`).
+
 ## 5. The tree of a profile
 
 `dist/bin/build-profile PROFILE` is these steps. Every profile:
@@ -219,7 +250,7 @@ PROFILE=minimal DEV= MCP= BROWSER= PLAN9INI= objtype=amd64 sys/src/build/host/gu
 cd ..
 ```
 
-`DEV` takes the languages (`gcc,rust,go,clang`); `MCP=1`; `BROWSER=1` (profile `full`,
+`DEV` takes the languages (`gcc,rust,go,clang,ocaml`); `MCP=1`; `BROWSER=1` (profile `full`,
 amd64); `PLAN9INI` lines `name=value`. `mkiso.sh` runs `sys/src/build/host/guest/stage-dist.sh`
 (the distribution's tree for the profile, checked with `check-install.py -d -x`)
 and makes the ISO in a guest. With pull(1), `mkcd` also sets `REPLICA_KEY`,
